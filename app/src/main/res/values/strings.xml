@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">MyQiblaPrayer</string>
+    <string name="tab_prayer">Prayer Times</string>
+    <string name="tab_qibla">Qibla Compass</string>
+    <string name="widget_name">Prayer Times</string>
+    <string name="widget_description">Location, local religious council, next prayer, and the five daily times.</string>
+    <string name="widget_loading">Open the app once to load this month.</string>
+    <string name="settings_cd">Calculation method</string>
+    <string name="permission_title">Location lets the app follow your local council</string>
+    <string name="permission_body">Prayer times and the Qibla compass use your position to choose the local Islamic religious council and the direction to the Kaaba. Coordinates stay on this device, and the month’s schedule is saved for offline use.</string>
+    <string name="permission_allow">Allow location</string>
+    <string name="permission_settings">Open settings</string>
+    <string name="loading_prayers">Finding prayer times…</string>
+    <string name="retry">Refresh</string>
+    <string name="next_prayer">Next prayer</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="hold_phone">Hold the phone flat, or upright, and turn until the Kaaba sits under the marker.</string>
+    <string name="facing_qibla">Facing the Qibla</string>
+    <string name="calibration_banner">Compass accuracy is low. Move your phone in a figure-8 motion to calibrate the magnetometer.</string>
+    <string name="no_compass">This device has no compass sensor. The bearing below is still the direction to the Kaaba.</string>
+    <string name="qibla_needs_location">The Qibla bearing needs a location. Allow location, or open the app once while online so a saved position is available.</string>
+    <string name="settings_title">Religious council</string>
+    <string name="settings_body">The calculation method follows the local Islamic authority for your country. Choose a method here to override that.</string>
+    <string name="method_automatic">Automatic (from location)</string>
+    <string name="method_label">Calculation method</string>
+    <string name="distance_to_makkah">%1$s to Makkah</string>
+    <string name="qibla_bearing_value">Qibla %1$s</string>
+    <string name="current_location">Current location</string>
+</resources>

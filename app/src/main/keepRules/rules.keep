@@ -1,0 +1,91 @@
+# R8 keep rules for release shrinking.
+# AGP also picks up every file in src/main/keepRules.
+
+# Reflection metadata used by Retrofit, Gson, and Kotlinx Serialization.
+-keepattributes Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+
+# Gson models. Field names and constructors must survive shrinking.
+-keep class com.example.myqiblaprayer.data.** { *; }
+-keep class com.example.myqiblaprayer.domain.** { *; }
+
+# Glance widget receiver, worker, and widget state.
+-keep class com.example.myqiblaprayer.widget.** { *; }
+
+# Retrofit service interfaces are called through reflection.
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-if interface * { @retrofit2.http.* <methods>; }
+-keep,allowobfuscation interface <1>
+-if interface * { @retrofit2.http.* <methods>; }
+-keep,allowobfuscation interface * extends <1>
+-if interface * { @retrofit2.http.* public *** *(...); }
+-keep,allowoptimization,allowshrinking,allowobfuscation class <3>
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+
+# Gson TypeToken and @SerializedName.
+-keepattributes Signature
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# OkHttp optional security providers and the public-suffix database.
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+-dontwarn javax.annotation.**
+-keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
+-adaptresourcefilenames okhttp3/internal/publicsuffix/PublicSuffixDatabase.gz
+
+# Kotlinx Serialization.
+-dontnote kotlinx.serialization.**
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
+}
+-keep,includedescriptorclasses class com.example.myqiblaprayer.**$$serializer { *; }
+-keepclassmembers class com.example.myqiblaprayer.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.example.myqiblaprayer.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Kotlin file-facades extend each other. Shrinking was marking the parent
+# inaccessible and crashing WorkManager startup with IllegalAccessError.
+-keep class kotlin.Metadata { *; }
+-keep class kotlin.text.** { *; }
+
+# Room builds WorkDatabase_Impl with Class.getDeclaredConstructor().newInstance().
+-keepclassmembers class * extends androidx.room.RoomDatabase {
+    <init>();
+}
+
+# Wearable Data Layer. DataMap, MessageClient, and the listener service are
+# reached from Play Services by component name and binder reflection.
+-keep class com.google.android.gms.wearable.** { *; }
+-keep interface com.google.android.gms.wearable.** { *; }
+-dontwarn com.google.android.gms.wearable.**
+-keep class com.example.myqiblaprayer.wear.** { *; }
+
+# Google Maps loads its renderer, indoor level picker, and model types by name.
+# Consumer rules from play-services-maps cover most of this; these keeps stop
+# R8 full mode from stripping indoor floor plans, markers, and Maps Compose.
+-keep class com.google.android.gms.maps.** { *; }
+-keep interface com.google.android.gms.maps.** { *; }
+-keep class com.google.maps.android.compose.** { *; }
+-keep class com.google.android.libraries.maps.** { *; }
+-dontwarn com.google.android.gms.maps.**
+-dontwarn com.google.maps.android.**
+-dontwarn com.google.android.libraries.maps.**
