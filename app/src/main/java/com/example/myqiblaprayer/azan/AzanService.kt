@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class AzanService : Service() {
     private val serviceJob = SupervisorJob()
@@ -47,6 +46,7 @@ class AzanService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_DISMISS -> {
+                finished = false
                 if (!foregroundStarted) {
                     prayerName = intent.getStringExtra(AzanScheduler.EXTRA_PRAYER) ?: prayerName
                     mode = ringerMode()
@@ -75,6 +75,24 @@ class AzanService : Service() {
         super.onDestroy()
     }
 
+    override fun onTimeout(startId: Int) {
+        stopOnTimeout(startId)
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        stopOnTimeout(startId)
+    }
+
+    /**
+     * ActivityManager gives a short-service a few seconds after
+     * [onTimeout] to leave the foreground. Missing that window is the
+     * "FOREGROUND_SERVICE_TYPE_SHORT_SERVICE did not stop within a timeout" ANR.
+     */
+    private fun stopOnTimeout(startId: Int) {
+        if (!finished) finishAzan()
+        stopSelf(startId)
+    }
+
     private fun begin(intent: Intent?) {
         finished = false
         minimised = false
@@ -89,8 +107,11 @@ class AzanService : Service() {
                 vibrate()
                 startAzan()
             }
-            AudioManager.RINGER_MODE_VIBRATE -> vibrate()
-            else -> Unit
+            AudioManager.RINGER_MODE_VIBRATE -> {
+                vibrate()
+                retireShortService()
+            }
+            else -> retireShortService()
         }
     }
 
@@ -114,7 +135,10 @@ class AzanService : Service() {
             )
             isActive = true
         }
-        val fd = resources.openRawResourceFd(resId) ?: return
+        val fd = resources.openRawResourceFd(resId) ?: run {
+            finishAzan()
+            return
+        }
         val player = MediaPlayer()
         this.player = player
         try {
@@ -166,6 +190,25 @@ class AzanService : Service() {
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         stopSelf()
         playback?.let(::releasePlaybackOffMain)
+        scheduleNextOffMain()
+    }
+
+    /**
+     * Silent and vibrate alerts do not play audio, so the only legal foreground
+     * type is shortService, which ANRs if it is still foreground after about
+     * three minutes. Post the banner, then leave the foreground in this same
+     * start command. The one-shot vibration is left running.
+     */
+    private fun retireShortService() {
+        if (finished) return
+        finished = true
+        vibrator = null
+        if (foregroundStarted) {
+            stopForeground(STOP_FOREGROUND_DETACH)
+            foregroundStarted = false
+        }
+        stopSelf()
+        scheduleNextOffMain()
     }
 
     private fun detachPlayback(): PlaybackHandles? {
@@ -189,19 +232,30 @@ class AzanService : Service() {
      * MediaPlayer's completion callback).
      */
     private fun releasePlaybackOffMain(playback: PlaybackHandles) {
-        serviceScope.launch(Dispatchers.IO + NonCancellable) {
-            withContext(NonCancellable) {
-                playback.vibrator?.let { vibrator -> runCatching { vibrator.cancel() } }
-                playback.player?.let { player ->
-                    runCatching { player.stop() }
-                    runCatching { player.reset() }
-                    runCatching { player.release() }
-                }
-                playback.session?.let { session ->
-                    runCatching { session.isActive = false }
-                    runCatching { session.release() }
-                }
+        offMain {
+            playback.vibrator?.let { vibrator -> runCatching { vibrator.cancel() } }
+            playback.player?.let { player ->
+                runCatching { player.stop() }
+                runCatching { player.reset() }
+                runCatching { player.release() }
             }
+            playback.session?.let { session ->
+                runCatching { session.isActive = false }
+                runCatching { session.release() }
+            }
+        }
+    }
+
+    private fun scheduleNextOffMain() {
+        val app = applicationContext
+        offMain {
+            runCatching { AzanScheduler.scheduleNext(app) }
+        }
+    }
+
+    private fun offMain(block: suspend () -> Unit) {
+        serviceScope.launch(Dispatchers.IO + NonCancellable) {
+            block()
         }
     }
 

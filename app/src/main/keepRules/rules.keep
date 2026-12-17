@@ -72,6 +72,13 @@
     <init>();
 }
 
+# ActivityManager calls AzanService.onTimeout through Service. R8 must not
+# drop it: a stripped handler is the short-service timeout ANR in release.
+-keepclassmembers class com.example.myqiblaprayer.azan.AzanService {
+    public void onTimeout(int);
+    public void onTimeout(int, int);
+}
+
 # Wearable Data Layer. DataMap, MessageClient, and the listener service are
 # reached from Play Services by component name and binder reflection.
 -keep class com.google.android.gms.wearable.** { *; }
