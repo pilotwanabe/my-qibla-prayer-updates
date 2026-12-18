@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -47,6 +48,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.myqiblaprayer.ui.events.EventsScreen
 import com.example.myqiblaprayer.ui.prayer.PrayerTimesScreen
 import com.example.myqiblaprayer.ui.prayer.WeekScheduleScreen
 import com.example.myqiblaprayer.ui.qibla.QiblaScreen
@@ -58,6 +60,7 @@ private enum class HomeTab(val label: String) {
     Prayer("Prayer Times"),
     Week("7-Day Schedule"),
     Qibla("Qibla Compass"),
+    Events("Events"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -223,6 +226,13 @@ fun MyQiblaApp(
                     label = { Text(HomeTab.Qibla.label) },
                     colors = navColors(),
                 )
+                NavigationBarItem(
+                    selected = tab == HomeTab.Events,
+                    onClick = { tab = HomeTab.Events },
+                    icon = { Icon(Icons.Rounded.Event, contentDescription = null) },
+                    label = { Text(HomeTab.Events.label) },
+                    colors = navColors(),
+                )
             }
         },
     ) { innerPadding ->
@@ -250,6 +260,9 @@ fun MyQiblaApp(
                 permanentDeny = permanentDeny,
                 onAllowLocation = requestPermission,
                 onOpenSettings = openSettings,
+                modifier = Modifier.padding(innerPadding),
+            )
+            HomeTab.Events -> EventsScreen(
                 modifier = Modifier.padding(innerPadding),
             )
         }

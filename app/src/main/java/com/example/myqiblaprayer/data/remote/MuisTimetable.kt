@@ -20,6 +20,9 @@ import java.util.concurrent.TimeUnit
  * is requested as the full list of dates. The open dataset download is the full timetable
  * used when that search is blocked or empty. The signed CSV link is fetched without
  * OkHttp, which would re-encode the signature and make S3 reject it.
+ *
+ * 2026 and 2027 are separate yearly datasets. 1 January 2027 must come from the 2027
+ * timetable, not the consolidated file that stops at December 2026.
  */
 class MuisTimetable(
     private val client: OkHttpClient,
@@ -65,7 +68,7 @@ class MuisTimetable(
             append("]}")
         }
         val url = "https://data.gov.sg/api/action/datastore_search".toHttpUrl().newBuilder()
-            .addQueryParameter("resource_id", RESOURCE_ID)
+            .addQueryParameter("resource_id", resourceIdFor(year))
             .addQueryParameter("limit", "40")
             .addQueryParameter("filters", filters)
             .build()
@@ -74,22 +77,23 @@ class MuisTimetable(
     }
 
     private fun downloadCsv(year: Int, month: Int): List<com.example.myqiblaprayer.data.cache.DaySchedule> {
-        val csv = getPresigned(awaitDownloadUrl())
+        val csv = getPresigned(awaitDownloadUrl(year))
         return MuisTimes.daysFromCsv(csv, year, month)
     }
 
-    private fun awaitDownloadUrl(): String {
-        pollUrl()?.let { return it }
-        runCatching { get("$OPEN_API/initiate-download") }
+    private fun awaitDownloadUrl(year: Int): String {
+        val api = openApiFor(year)
+        pollUrl(api)?.let { return it }
+        runCatching { get("$api/initiate-download") }
         repeat(5) { attempt ->
             if (attempt > 0) Thread.sleep(400L * attempt)
-            pollUrl()?.let { return it }
+            pollUrl(api)?.let { return it }
         }
         error("MUIS dataset download was not ready")
     }
 
-    private fun pollUrl(): String? {
-        val envelope = runCatching { poll() }.getOrNull() ?: return null
+    private fun pollUrl(api: String): String? {
+        val envelope = runCatching { poll(api) }.getOrNull() ?: return null
         val data = envelope.data ?: return null
         val status = data.status?.uppercase(Locale.US)
         if (status == "DOWNLOAD_FAILED" || status == "FAILURE" || status == "FAILED") return null
@@ -98,8 +102,8 @@ class MuisTimetable(
         return url
     }
 
-    private fun poll(): PollEnvelope? {
-        val body = get("$OPEN_API/poll-download")
+    private fun poll(api: String): PollEnvelope? {
+        val body = get("$api/poll-download")
         return gson.fromJson(body, PollEnvelope::class.java)
     }
 
@@ -179,10 +183,28 @@ class MuisTimetable(
     }
 
     companion object {
-        const val RESOURCE_ID = "d_a6a206cba471fe04b62dd886ef5eaf22"
-        private const val OPEN_API =
-            "https://api-open.data.gov.sg/v1/public/api/datasets/$RESOURCE_ID"
-        private const val USER_AGENT = "MyQiblaPrayer/1.0.2 (Android)"
+        /** Muslim Prayer Timetable 2026. Coverage is January–December 2026. */
+        const val RESOURCE_ID_2026 = "d_d441e7242e78efc566024dd5b0d9829c"
+
+        /** Muslim Prayer Timetable 2027. Coverage is January–December 2027. */
+        const val RESOURCE_ID_2027 = "d_834d4037a006fcf90d5793012bf67ba9"
+
+        /**
+         * Consolidated timetable, January 2024–December 2026. Years before the
+         * yearly files still resolve here.
+         */
+        const val RESOURCE_ID_CONSOLIDATED = "d_a6a206cba471fe04b62dd886ef5eaf22"
+
+        fun resourceIdFor(year: Int): String = when {
+            year >= 2027 -> RESOURCE_ID_2027
+            year == 2026 -> RESOURCE_ID_2026
+            else -> RESOURCE_ID_CONSOLIDATED
+        }
+
+        private fun openApiFor(year: Int): String =
+            "https://api-open.data.gov.sg/v1/public/api/datasets/${resourceIdFor(year)}"
+
+        private const val USER_AGENT = "MyQiblaPrayer/1.0.7 (Android)"
 
         /** AlAdhan minute offsets that follow MUIS rounding: Imsak, Fajr, Sunrise, Dhuhr, Asr, Maghrib, Sunset, Isha, Midnight. */
         const val ALADHAN_TUNE = "0,1,1,2,1,2,1,0,0"
