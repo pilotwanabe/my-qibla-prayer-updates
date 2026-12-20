@@ -42,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -56,11 +58,11 @@ import com.example.myqiblaprayer.ui.qibla.QiblaViewModel
 import com.example.myqiblaprayer.ui.settings.MethodSheet
 import com.example.myqiblaprayer.ui.theme.LocalAppPalette
 
-private enum class HomeTab(val label: String) {
-    Prayer("Prayer Times"),
-    Week("7-Day Schedule"),
-    Qibla("Qibla Compass"),
-    Events("Events"),
+private enum class HomeTab(val title: String, val navLabel: String) {
+    Prayer("Prayer Times", "Times"),
+    Week("7-Day Schedule", "7-Day"),
+    Qibla("Qibla Compass", "Qibla"),
+    Events("Events", "Events"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -186,7 +188,7 @@ fun MyQiblaApp(
         containerColor = colors.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(tab.label) },
+                title = { Text(tab.title) },
                 actions = {
                     IconButton(onClick = { showSheet = true }) {
                         Icon(
@@ -209,28 +211,28 @@ fun MyQiblaApp(
                     selected = tab == HomeTab.Prayer,
                     onClick = { tab = HomeTab.Prayer },
                     icon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
-                    label = { Text(HomeTab.Prayer.label) },
+                    label = { NavLabel(HomeTab.Prayer.navLabel) },
                     colors = navColors(),
                 )
                 NavigationBarItem(
                     selected = tab == HomeTab.Week,
                     onClick = { tab = HomeTab.Week },
                     icon = { Icon(Icons.Filled.DateRange, contentDescription = null) },
-                    label = { Text(HomeTab.Week.label) },
+                    label = { NavLabel(HomeTab.Week.navLabel) },
                     colors = navColors(),
                 )
                 NavigationBarItem(
                     selected = tab == HomeTab.Qibla,
                     onClick = { tab = HomeTab.Qibla },
                     icon = { Icon(Icons.Filled.Explore, contentDescription = null) },
-                    label = { Text(HomeTab.Qibla.label) },
+                    label = { NavLabel(HomeTab.Qibla.navLabel) },
                     colors = navColors(),
                 )
                 NavigationBarItem(
                     selected = tab == HomeTab.Events,
                     onClick = { tab = HomeTab.Events },
                     icon = { Icon(Icons.Rounded.Event, contentDescription = null) },
-                    label = { Text(HomeTab.Events.label) },
+                    label = { NavLabel(HomeTab.Events.navLabel) },
                     colors = navColors(),
                 )
             }
@@ -318,6 +320,17 @@ fun MyQiblaApp(
             )
         }
     }
+}
+
+@Composable
+private fun NavLabel(text: String) {
+    Text(
+        text = text,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        fontSize = 11.sp,
+    )
 }
 
 @Composable
